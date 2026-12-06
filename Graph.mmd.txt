@@ -1,0 +1,212 @@
+erDiagram
+subgraph employees_info
+    EMPLOYEES ||--|{ EMPLOYEE_DOCUMENTS : "имеет"
+    PHONE_NUMBERS ||--o{ PHONE_TO_EMPLOYEES_ASSIGNMENTS : "принадлежит"
+    EMPLOYEES ||--o{ PHONE_TO_EMPLOYEES_ASSIGNMENTS : "доступен по номеру"
+    EMPLOYEES {
+        uuid id PK
+        string name
+        string surname
+        string middlename "nullable"
+        uuid staff_category_id FK "STAFF_CATEGORIES.id"
+        date birthdate
+    }
+    EMPLOYEE_DOCUMENTS {
+        uuid id PK
+        string series
+        string number
+        DOCUMENT_TYPE type "ru_passport | foreighn_passport | driver_licence | .."
+        date issue_date
+        string issuer
+        boolean is_active
+        uuid employee_id FK "EMPLOYEES.id"
+    }
+    PHONE_NUMBERS {
+        uuid id PK
+        string number
+        PHONE_TYPE type "personal | internal | corporate | ..."
+        string additional_code "nullable"
+        boolean is_active
+    }
+    PHONE_TO_EMPLOYEES_ASSIGNMENTS {
+        uuid id PK
+        uuid employee_id FK "EMPLOYEES.id"
+        uuid phone_number_id FK "PHONE_NUMBERS.id"
+        date date_from "nullable"
+        date date_to "nullable"
+    }
+end
+
+
+subgraph employees_subordination
+    EMPLOYEES ||--|{ EMPLOYEES_TO_DEPARTAMENTS : "относится к отделу"
+    DEPARTAMENTS ||--o{ EMPLOYEES_TO_DEPARTAMENTS : "содержит сотрудников"
+    EMPLOYEES ||--o{ PROJECT_ASSIGNMENTS : "вовлечён в объекты"
+    OBJECTS ||--o{ PROJECT_ASSIGNMENTS : "укомплектован"
+    EMPLOYEES ||--o{ PROJECT_ASSIGNMENTS : "оперативно руководит"
+    DELEGATIONS {
+        uuid id PK
+        uuid person_id FK "EMPLOYEES.id"
+        uuid delegate_id FK "EMPLOYEES.id"
+        uuid absense_id FK "ABSENCES.id"
+    }
+    DEPARTAMENTS {
+        uuid id PK
+        uuid parent_id FK "DEPARTAMENTS.id"
+        uuid head_id FK "EMPLOYEES.id"
+        string name
+    }
+    EMPLOYEES_TO_DEPARTAMENTS {
+        uuid id PK
+        uuid employee_id FK "EMPLOYEES.id"
+        uuid departament_id FK "DEPARTAMENTS.id"
+    }
+    PROJECT_ASSIGNMENTS {
+        uuid id PK
+        uuid person_id FK "EMPLOYEES.id"
+        uuid object_id FK "OBJECTS.id"
+        string role
+        uuid manager_id FK "EMPLOYEES.id"
+        float allocation "доля занятости"
+        date date_from
+        date date_to
+    }
+end
+
+subgraph employees_absences
+end
+
+subgraph employees_hr
+    EMPLOYEES ||--o{ REQUESTS : "подаёт"
+
+    REQUESTS {
+        string id PK
+        string request_type
+        string person_id FK
+        string absence_id FK "nullable — есть и вне отсутствий"
+        date requested_from
+        date requested_to
+        datetime submitted_at
+        string file_id
+    }
+    HR_ORDERS {
+        uuid id PK
+        string order_type "hire | dismiss | vacation | vacation_cancel | ..."
+        uuid author_id FK "EMPLOYEES.id"
+        string absence_id FK "nullable — только для приказов об отсутствии"
+        string order_number
+        string approved_by FK "EMPLOYEES.id"
+        date approved_at
+        date date_from "снимок дат решения"
+        date date_to
+    }
+end
+
+subgraph employees_time_management
+    SCHEDULE_TEMPLATES ||--o{ PLANNED_SHIFT : "генерирует"
+    EMPLOYEES ||--o{ PLANNED_SHIFT : "план смен"
+    EMPLOYEES ||--o{ ACCOUNTING_PERIOD_RULE : "учитывается"
+    EMPLOYEES ||--o{ TIME_ENTRIES : "факт часов"
+    ACCOUNTING_PERIOD_RULE ||--o{ TIME_ENTRIES : "группирует"
+    STAFF_CATEGORIES ||--o{ ACCOUNTING_PERIOD_RULE : "имеет правила периодов"
+    EMPLOYEES ||--o| STAFF_CATEGORIES : "принадлежит категории"
+
+    PRODUCTION_CALENDAR {
+        int year PK
+        date day_date PK
+        string day_type
+        float planned_hours
+    }
+
+    STAFF_CATEGORIES {
+        string uuid PK
+        string code "например, FIELD_SHIFT или OFFICE_MONTH"
+        string name "Монтажники (суммированный)"
+        string schedule_mode "summated | daily"
+        int max_period_months "3 для вредных, 12 для остальных"
+    }
+    ACCOUNTING_PERIOD_RULE {
+        string id PK
+        string staff_category_id FK "STAFF_CATEGORIES.id"
+        date period_start
+        date period_end
+        string source "vnok_norm | manual"
+    }
+
+    PLANNED_SHIFT {
+        string person_id FK
+        datetime starts_at
+        datetime ends_at
+        string source "generated | manual"
+    }
+
+    TIME_ENTRIES {
+        string person_id FK
+        datetime from_ts
+        datetime to_ts
+        string hour_type "day | night | holiday | overtime"
+        string basis_id
+    }
+end
+
+subgraph other_entities
+    EMPLOYEES ||--|{ ABSENCES : "отсутствует"
+    ABSENCES ||--o{ REQUESTS : "запрашивается заявлениями"
+    ABSENCES ||--o{ HR_ORDERS : "оформляется приказами"
+    ABSENCES ||--o{ ABSENCE_EVENTS : "имеет события"
+    REQUESTS ||--o{ ABSENCE_EVENTS : "порождает"
+    DELEGATIONS ||--o{ ABSENCE_EVENTS : "порождает"
+    ABSENCES ||--o{ DELEGATIONS : "порождает"
+    HR_ORDERS ||--o{ ABSENCE_EVENTS : "порождает"
+
+    OBJECTS {
+        uuid id PK
+    }
+
+
+    ABSENCES {
+        uuid id PK
+        uuid employee_id FK "EMPLOYEES.id"
+        ABSENCE_TYPE type "illness | vacation | business_trip | ..."
+        date date_from
+        date date_to
+        boolean is_cancelled
+    }
+    ABSENCE_EVENTS {
+        uuid id PK
+        uuid absence_id FK "ABSENCES.id"
+        EVENT_TYPE type "delegation_created | request_created | ..."
+        uuid actor FK "EMPLOYEES.id"
+        string target_number "чисто для поиска по истории, не синкается"
+    }
+    SCHEDULE_TEMPLATES ||--o{ SCHEDULE_TEMPLATE_SLOTS : "состоит из слотов"
+    SCHEDULE_TEMPLATES ||--o{ SCHEDULE_ASSIGNMENT : "привязывается"
+    EMPLOYEES ||--o{ SCHEDULE_ASSIGNMENT : "персональный график"
+    SCHEDULE_ASSIGNMENT ||--o{ PLANNED_SHIFT : "генерирует"
+
+    SCHEDULE_TEMPLATES {
+        uuid id PK
+        string name
+        string kind "rotation | weekday"
+        int cycle_length
+    }
+    SCHEDULE_TEMPLATE_SLOTS {
+        string id PK
+        string template_id FK
+        int day_offset "для rotation"
+        int weekday "для weekday"
+        bool is_workday
+        time starts_at
+        time ends_at
+        string shift_kind
+    }
+    SCHEDULE_ASSIGNMENT {
+        string id PK
+        string scope_type "person | crew"
+        string scope_id FK
+        string template_id FK
+        date anchored_at
+        date date_from
+        date date_to
+    }
+end
