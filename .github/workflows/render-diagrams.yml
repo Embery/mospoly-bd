@@ -1,0 +1,42 @@
+name: Render Mermaid diagrams
+
+"on":
+  push:
+    branches: [main]
+    paths: ['**/*.mmd', '**/*.mermaid']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diagrams-render
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Render all .mmd -> docs/diagrams/*.svg
+        run: |
+          mkdir -p docs/diagrams
+          find . -name '*.mmd' -not -path './node_modules/*' | while read -r f; do
+            rel="${f#./}"
+            out="docs/diagrams/${rel%.mmd}.svg"
+            mkdir -p "$(dirname "$out")"
+            echo "Rendering $rel -> $out"
+            npx -y @mermaid-js/mermaid-cli -p puppeteer-config.json \
+                -i "$rel" -o "$out" -b transparent
+          done
+
+      - name: Commit rendered diagrams
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'render: обновить mermaid-диаграммы [skip ci]'
+          file_pattern: 'docs/diagrams/*.svg'
