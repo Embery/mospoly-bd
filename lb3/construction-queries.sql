@@ -43,12 +43,12 @@ SELECT * FROM object
 WHERE NOT name = N'БЦ «Гранит»';
 
 -- Запрос 9 (аналог примера 9). Поиск по шаблону (LIKE):
--- сотрудники, чьё имя начинается с «С» (Сидоров), и все Ивановы
+-- сотрудники, чья фамилия начинается с «С» (Сидоров), и все Ивановы
 SELECT * FROM person
-WHERE full_name LIKE N'С%';
+WHERE surname LIKE N'С%';
 
 SELECT * FROM person
-WHERE full_name LIKE N'%Иванов%';
+WHERE surname LIKE N'Иванов%';
 
 -- Запрос 10 (аналог примера 10). Работа с датой:
 -- акты, подписанные в марте 2026 г. (аналог «сделки за февраль 2005»)
@@ -144,8 +144,8 @@ ORDER BY a.act_amount DESC;
 BEGIN TRAN;
 
 -- Вставка одной строки (аналог теста INSERT_INDICATION)
-INSERT INTO person (full_name, passport_no, position, hire_date)
-VALUES (N'Громова Анна Валерьевна', '4509 888888', N'маляр', '2026-11-01');
+INSERT INTO person (surname, name, middlename, passport_no, position, hire_date)
+VALUES (N'Громова', N'Анна', N'Валерьевна', '4509 888888', N'маляр', '2026-11-01');
 
 -- Многострочная вставка
 INSERT INTO counterparty (name, inn, phone)
@@ -186,7 +186,9 @@ GO
 CREATE TABLE person_log (
     log_id     int IDENTITY PRIMARY KEY,
     action     nvarchar(20)  NOT NULL,     -- INSERT / UPDATE / DELETE
-    full_name  nvarchar(200) NOT NULL,
+    name  nvarchar(200) NOT NULL,
+    surname  nvarchar(200) NOT NULL,
+    middlename  nvarchar(200) NOT NULL,
     changed_at datetime      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 GO
@@ -201,8 +203,12 @@ BEGIN
     PRINT N'Запись добавлена';
 
     DECLARE @name nvarchar(200);
-    SELECT @name = MIN(full_name) FROM inserted;
-    INSERT INTO person_log (action, full_name) VALUES (N'INSERT', @name);
+    DECLARE @surname nvarchar(200);
+    DECLARE @middlename nvarchar(200);
+    SELECT @name = MIN(name) FROM inserted;
+    SELECT @surname = MIN(surname) FROM inserted;
+    SELECT @middlename = MIN(middlename) FROM inserted;
+    INSERT INTO person_log (action, name, surname, middlename) VALUES (N'INSERT', @name, @surname, @middlename);
 END;
 GO
 
@@ -216,8 +222,12 @@ BEGIN
     PRINT N'Запись изменена';
 
     DECLARE @name nvarchar(200);
-    SELECT @name = MIN(full_name) FROM inserted;
-    INSERT INTO person_log (action, full_name) VALUES (N'UPDATE', @name);
+    DECLARE @surname nvarchar(200);
+    DECLARE @middlename nvarchar(200);
+    SELECT @name = MIN(name) FROM inserted;
+    SELECT @surname = MIN(surname) FROM inserted;
+    SELECT @middlename = MIN(middlename) FROM inserted;
+    INSERT INTO person_log (action, name, surname, middlename) VALUES (N'INSERT', @name, @surname, @middlename);
 END;
 GO
 
@@ -230,9 +240,14 @@ BEGIN
     SET NOCOUNT ON;
     PRINT N'Запись удалена';
 
+
     DECLARE @name nvarchar(200);
-    SELECT @name = MIN(full_name) FROM deleted;
-    INSERT INTO person_log (action, full_name) VALUES (N'DELETE', @name);
+    DECLARE @surname nvarchar(200);
+    DECLARE @middlename nvarchar(200);
+    SELECT @name = MIN(name) FROM deleted;
+    SELECT @surname = MIN(surname) FROM deleted;
+    SELECT @middlename = MIN(middlename) FROM deleted;
+    INSERT INTO person_log (action, name, surname, middlename) VALUES (N'DELETE', @name, @surname, @middlename);
 END;
 GO
 
@@ -299,24 +314,24 @@ GO
 -- Тест A/B: добавление и изменение сотрудника — в сообщениях «Запись
 -- добавлена», «Запись изменена», в журнале — строки INSERT и UPDATE
 BEGIN TRAN;
-    INSERT INTO person (full_name, passport_no, position, hire_date)
-    VALUES (N'Громова Анна Валерьевна', '4509 888888', N'маляр', '2026-11-01');
+    INSERT INTO person (surname, name, middlename, passport_no, position, hire_date)
+    VALUES (N'Громова', N'Анна', N'Валерьевна', '4509 888888', N'маляр', '2026-11-01');
 
     UPDATE person
     SET position = N'старший маляр'
     WHERE passport_no = '4509 888888';
 
-    SELECT action, full_name, changed_at FROM person_log;
+    SELECT action, surname, name, middlename, changed_at FROM person_log;
 ROLLBACK TRAN;
 GO
 
 -- Тест C: удаление — «Запись удалена», строка DELETE в журнале
 BEGIN TRAN;
-    INSERT INTO person (full_name, passport_no, position, hire_date)
-    VALUES (N'Кременев Артур Олегович', '4509 777777', N'каменщик', '2026-10-01');
+    INSERT INTO person (surname, name, middlename, passport_no, position, hire_date)
+    VALUES (N'Кременев', N'Артур', N'Олегович', '4509 777777', N'каменщик', '2026-10-01');
 
     DELETE FROM person WHERE passport_no = '4509 777777';
-    SELECT action, full_name FROM person_log;
+    SELECT action, surname, name, middlename FROM person_log;
 ROLLBACK TRAN;
 GO
 

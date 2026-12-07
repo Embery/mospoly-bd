@@ -12,13 +12,13 @@ from contract c
 inner join counterparty executor on c.executor_party_id = executor.id
 inner join counterparty customer on c.customer_party_id = customer.id
 
-select pa.date_from, pa.date_to, pa.role, p.full_name, p.position, o.name, o.address, o.status
+select pa.date_from, pa.date_to, pa.role, p.surname, p.name, p.middlename, p.position, o.name, o.address, o.status
 from project_assignment pa
 inner join person p on p.id = pa.person_id
 inner join object o on o.id = pa.object_id;
 
 --c - INNER JOIN 4 таблиц
-select pa.date_from, pa.date_to, pa.role, p.full_name, p.position, o.name, o.address, o.status, c.contract_no, c.contract_date, c.amount
+select pa.date_from, pa.date_to, pa.role, p.surname, p.name, p.middlename, p.position, o.name, o.address, o.status, c.contract_no, c.contract_date, c.amount
 from project_assignment pa
 inner join person p on p.id = pa.person_id
 inner join object o on o.id = pa.object_id
@@ -49,7 +49,9 @@ FROM object o
 FULL OUTER JOIN contract c ON c.object_id = o.id
 ORDER BY c.contract_no;
 --CROSS JOIN
-SELECT p.full_name              AS [сотрудник],
+SELECT p.surname              AS [фамилия],
+        p.name              AS [имя],
+        p.middlename              AS [отчество],
        o.name                   AS [объект],
        pa.date_from             AS [работает с],
        CASE WHEN pa.id IS NOT NULL
@@ -61,5 +63,5 @@ LEFT JOIN project_assignment pa
        ON pa.person_id = p.id
       AND pa.object_id = o.id
       AND pa.date_to IS NULL
-ORDER BY p.full_name, o.name;
+ORDER BY p.surname, p.name, p.middlename, o.name;
 

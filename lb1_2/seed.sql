@@ -17,10 +17,10 @@ INSERT INTO counterparty (id, name, inn, is_own) VALUES
   ('00000000-0000-0000-0000-000000000003', N'ООО «Маляры и К»',         '7703456789', 0),
   ('00000000-0000-0000-0000-000000000004', N'ООО «БетонТрейд»',        '7704567890', 0);
 
-INSERT INTO person (id, full_name, passport_no, position, hire_date) VALUES
-  ('00000000-0000-0000-0000-000000000005', N'Сидоров Пётр Иванович', '4509 123456', N'прораб',   '2019-03-01'),
-  ('00000000-0000-0000-0000-000000000006', N'Иванов Иван Иванович',  '4509 234567', N'каменщик', '2021-06-15'),
-  ('00000000-0000-0000-0000-000000000007', N'Петров Пётр Петрович',  '4509 345678', N'каменщик', '2022-02-01');
+INSERT INTO person (id, surname, name, middlename, passport_no, position, hire_date) VALUES
+  ('00000000-0000-0000-0000-000000000005', N'Сидоров', N'Пётр', N'Иванович', '4509 123456', N'прораб',   '2019-03-01'),
+  ('00000000-0000-0000-0000-000000000006', N'Иванов', N'Иван', N'Иванович',  '4509 234567', N'каменщик', '2021-06-15'),
+  ('00000000-0000-0000-0000-000000000007', N'Петров', N'Пётр', N'Петрович',  '4509 345678', N'каменщик', '2022-02-01');
 
 INSERT INTO object (id, name, address) VALUES
   ('00000000-0000-0000-0000-000000000008', N'ЖК «Северный», корп. 2', N'г. Москва, ул. Полевая, 3'),
@@ -175,16 +175,16 @@ WHERE cp.is_own = 0
               WHERE c2.executor_party_id = cp.id);
 
 -- 3.6. Состав объекта «ЖК Северный» на дату (включая прораба)
-SELECT p.full_name, pa.role
+SELECT p.name, p.surname, p.middlename, pa.role
 FROM project_assignment pa
 JOIN person p ON p.id = pa.person_id
 WHERE pa.object_id = '00000000-0000-0000-0000-000000000008'
   AND '2026-03-10' >= pa.date_from
   AND ('2026-03-10' <= pa.date_to OR pa.date_to IS NULL)
-ORDER BY pa.role, p.full_name;
+ORDER BY pa.role, p.surname, p.name, p.middlename;
 
 -- 3.7. Действующий прораб объекта «ЖК Северный»
-SELECT p.full_name
+SELECT p.surname, p.middlename, pa.role
 FROM project_assignment pa
 JOIN person p ON p.id = pa.person_id
 WHERE pa.object_id = '00000000-0000-0000-0000-000000000008'
