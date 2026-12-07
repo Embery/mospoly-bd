@@ -22,7 +22,9 @@ GO
 CREATE TABLE person (
     id          uniqueidentifier NOT NULL
                 CONSTRAINT pk_person PRIMARY KEY DEFAULT NEWSEQUENTIALID(),
-    full_name   nvarchar(200) NOT NULL,
+    name        nvarchar(200) NOT NULL,
+    surname        nvarchar(200) NOT NULL,
+    middlename        nvarchar(200) NOT NULL,
     passport_no nvarchar(20)  NOT NULL CONSTRAINT uq_person_passport UNIQUE,
     phone       nvarchar(30),
     email       nvarchar(120),
